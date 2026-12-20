@@ -2,11 +2,17 @@ name: Daily Engineering Lab
 on:
   schedule:
     - cron: '47 2 * * *' # 08:17 India time
-    - cron: '47 12 * * *' # 18:17 retry; no duplicate publish
+    - cron: '47 7 * * *' # 13:17 retry
+    - cron: '47 12 * * *' # 18:17 retry
+    - cron: '47 15 * * *' # 21:17 offline reserve if all earlier attempts missed
   workflow_dispatch:
     inputs:
       smoke_test:
         description: 'Validate workflow without AI calls or publishing'
+        type: boolean
+        default: false
+      reserve_only:
+        description: 'Use one unused reserve lab rather than live AI (publishes only if tested)'
         type: boolean
         default: false
 
@@ -29,7 +35,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Check Python syntax
-        run: python3 -m py_compile daily.py
+        run: python3 -m py_compile daily.py reserve.py
       - name: Smoke test the isolated test runner
         if: inputs.smoke_test == true
         run: |
@@ -44,7 +50,7 @@ jobs:
             echo "needed=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Start keyless local model
-        if: steps.plan.outputs.needed == 'true'
+        if: steps.plan.outputs.needed == 'true' && github.event.schedule != '47 15 * * *' && inputs.reserve_only != true
         timeout-minutes: 15
         run: |
           docker run -d --name techbeyond-ollama -p 127.0.0.1:11434:11434 --memory 10g --cpus 4 -e OLLAMA_NUM_PARALLEL=1 -e OLLAMA_MAX_LOADED_MODELS=1 -e OLLAMA_NO_CLOUD=1 ollama/ollama:latest
@@ -58,7 +64,15 @@ jobs:
         id: generate
         if: steps.plan.outputs.needed == 'true'
         timeout-minutes: 30
-        run: python3 daily.py
+        env:
+          USE_RESERVE: ${{ github.event.schedule == '47 15 * * *' || inputs.reserve_only == true }}
+        run: |
+          if [ "$USE_RESERVE" = true ]; then
+            python3 reserve.py
+            if [ -f draft/meta.json ]; then echo "ready=true" >> "$GITHUB_OUTPUT"; fi
+          else
+            python3 daily.py
+          fi
       - name: Stop local model
         if: always() && steps.plan.outputs.needed == 'true'
         run: docker rm -f techbeyond-ollama || true
@@ -103,7 +117,7 @@ jobs:
           day=datetime.datetime.now(ZoneInfo('Asia/Kolkata')).date().isoformat()
           assert meta['day']==day, 'Draft date no longer matches local date'
           assert re.fullmatch(r"[\w .,:;()&+/#'!?-]+",meta['title'])
-          assert meta['source'].startswith('https://github.com/') and '/releases/tag/' in meta['source']
+          assert (meta['source'].startswith('https://github.com/') and '/releases/tag/' in meta['source']) or (meta['repo']=='reserve' and meta['source']=='https://docs.python.org/3/library/collections.html')
           assert hashlib.sha256((draft/'lab.py').read_text().strip().encode()).hexdigest()==meta['sha256']
           target=Path('labs')/day
           if target.exists():
@@ -112,7 +126,7 @@ jobs:
               target.mkdir(parents=True)
               for name in allowed:
                   shutil.copyfile(draft/name,target/name)
-              lines=['# Daily Engineering Labs','','Source-linked, AI-assisted educational simulations. Each published lab passed isolated generated unit tests; not production-ready.','','| Date | Lab | Upstream release |','| --- | --- | --- |']
+              lines=['# Daily Engineering Labs','','Source-linked, AI-assisted educational simulations. Each published lab passed isolated generated unit tests; not production-ready.','','| Date | Lab | Source / reference |','| --- | --- | --- |']
               for p in sorted(Path('labs').glob('*/meta.json'),reverse=True):
                   m=json.loads(p.read_text())
                   title=html.escape(m['title']).replace('|','&#124;')
@@ -123,5 +137,10 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -- labs/ LABS.md
           if git diff --cached --quiet; then exit 0; fi
-          git commit -m 'Publish verified AI-assisted daily engineering lab'
-          git push origin main
+          git commit --author='santoshteknur (AI automation) <54737601+santoshteknur@users.noreply.github.com>' -m '[automated] Publish tested AI-assisted engineering lab' -m 'Generated and validated by the scheduled workflow; not manually authored. GitHub Actions is the committer.'
+          for attempt in 1 2 3; do
+            if git push origin main; then exit 0; fi
+            sleep $((attempt * 5))
+            git pull --rebase origin main || exit 1
+          done
+          exit 1
