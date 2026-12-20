@@ -1,0 +1,46 @@
+name: Publish Public Daily Project
+on:
+  workflow_run:
+    workflows: ['Daily Engineering Lab']
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: '7 4 * * *'   # 09:37 IST
+    - cron: '7 9 * * *'   # 14:37 IST
+    - cron: '7 14 * * *'  # 19:37 IST
+    - cron: '7 17 * * *'  # 22:37 IST
+  workflow_dispatch:
+    inputs:
+      preview_only:
+        description: 'Validate today's project package without creating a repository'
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: techbeyond-project-publisher
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Validate package without credentials
+        run: |
+          python3 -m py_compile publish_project.py
+          python3 publish_project.py --preview
+      - name: Create or recover today's public repository
+        if: github.event_name != 'workflow_dispatch' || inputs.preview_only != true
+        env:
+          PROJECT_REPO_TOKEN: ${{ secrets.PROJECT_REPO_TOKEN }}
+        run: |
+          if [ -z "$PROJECT_REPO_TOKEN" ]; then
+            echo "Repository creation not authorized. Hub publishing continues; set PROJECT_REPO_TOKEN to activate separate projects."
+            exit 0
+          fi
+          python3 publish_project.py
