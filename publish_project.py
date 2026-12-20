@@ -55,9 +55,9 @@ def prepare():
     assert hashlib.sha256(files["lab.py"].strip().encode()).hexdigest() == meta["sha256"]
     slug = re.sub(r"[^a-z0-9]+", "-", meta["title"].lower()).strip("-")[:65].rstrip("-")
     assert slug
-    name = f"techbeyond-{DAY}-{slug}"
-    description = f"TechBeyond automated lab {DAY}: {meta['title'][:120]}"
-    files["README.md"] += "\n## Architecture\n\nThis self-contained learning project separates the example implementation, its test suite and source metadata.\n\n\x60\x60\x60mermaid\nflowchart LR\n  A[Synthetic inputs] --> B[lab.py engineering pattern]\n  B --> C[Results]\n  D[test_lab.py] --> B\n  E[meta.json source provenance] --> F[README]\n\x60\x60\x60\n\n## Quick start\n\nClone this repository and run \x60python -m unittest -v\x60 using Python 3.12 or newer. No third-party packages required. The complete runnable educational implementation is in lab.py.\n\n## Contribute\n\nPublic issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). AI-assisted examples are not production software.\n\nPart of the [TechBeyond Engineering Hub](https://github.com/santoshteknur/techbeyond-engineering-hub).\n"
+    name = slug
+    description = meta["title"][:120]
+    files["README.md"] += "\n## Architecture\n\nThis self-contained learning project separates the example implementation, its test suite and source metadata.\n\n\x60\x60\x60mermaid\nflowchart LR\n  A[Synthetic inputs] --> B[lab.py engineering pattern]\n  B --> C[Results]\n  D[test_lab.py] --> B\n  E[meta.json source provenance] --> F[README]\n\x60\x60\x60\n\n## Quick start\n\nClone this repository and run \x60python -m unittest -v\x60 using Python 3.12 or newer. No third-party packages required. The complete runnable educational implementation is in lab.py.\n\n## Contribute\n\nPublic issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). AI-assisted examples are not production software.\n\nMaintainer: **Santosh Teknur**. Automatically generated with AI assistance.\n\nPart of the [TechBeyond Engineering Hub](https://github.com/santoshteknur/techbeyond-engineering-hub).\n"
     files["CONTRIBUTING.md"] = "# Contributing\n\nReal contributions are welcome! Open an issue with a reproducible problem or proposal. Fork, create a branch, implement a small focused change and run python -m unittest -v before opening a pull request. Describe the motivation, trade-offs and tests. Use synthetic data; never submit credentials or personal data. Disclose significant AI assistance. Be respectful; maintainers review changes before merging.\n"
     files["CODE_OF_CONDUCT.md"] = "# Community guidelines\n\nBe respectful and constructive. No harassment, threats, spam or sharing other people's private information. Keep discussion focused on engineering and report problems through a repository issue without exposing sensitive information. Maintainers may remove abusive or off-topic material.\n"
     files[".github/ISSUE_TEMPLATE/bug_report.md"] = "---\nname: Bug report\nabout: Report a reproducible engineering problem\n---\n\n## Problem\n\n## Steps to reproduce\n\n## Expected and actual result\n\n## Environment\n"
@@ -95,18 +95,32 @@ def publish(project):
     account = request("GET", "/user")
     if account.get("login", "").lower() != OWNER:
         raise RuntimeError("Token belongs to the wrong GitHub account")
-    path = f"/repos/{OWNER}/{name}"
-    repo = request("GET", path, missing=True)
-    if repo is None:
-        repo = request("POST", "/user/repos", {"name": name, "description": description, "private": False, "auto_init": True, "has_issues": True, "has_projects": False, "has_wiki": False})
-    if repo.get("private") or repo.get("owner", {}).get("login", "").lower() != OWNER or repo.get("description") != description:
-        raise RuntimeError("Repository conflict; refusing to modify other repositories")
-    branch = repo["default_branch"]
-    project_marker = request("GET", path + "/contents/PROJECT.json?ref=" + urllib.parse.quote(branch, safe=""), missing=True)
+    import base64
+    claim = f"Pending automated project {DAY} {meta['sha256'][:12]}"
+    # No branding or date in repository names. Only use relevant suffixes on a collision.
+    for candidate in (name, name + "-python", name + "-example"):
+        path = f"/repos/{OWNER}/{candidate}"
+        repo = request("GET", path, missing=True)
+        if repo is None:
+            repo = request("POST", "/user/repos", {"name": candidate, "description": claim, "private": False, "auto_init": True, "has_issues": True, "has_projects": False, "has_wiki": False})
+        if repo.get("private") or repo.get("owner", {}).get("login", "").lower() != OWNER:
+            continue
+        branch = repo["default_branch"]
+        project_marker = request("GET", path + "/contents/PROJECT.json?ref=" + urllib.parse.quote(branch, safe=""), missing=True)
+        if project_marker:
+            try:
+                old = json.loads(base64.b64decode(project_marker["content"]))
+                if old.get("origin") != "techbeyond-engineering-hub" or old.get("sha256") != meta["sha256"] or old.get("day") != DAY:
+                    continue
+            except (ValueError, KeyError, TypeError):
+                continue
+        elif repo.get("description") != claim:
+            continue  # Never overwrite an unrelated existing repository.
+        name = candidate
+        break
+    else:
+        raise RuntimeError("All descriptive project names already exist; no existing work modified.")
     if project_marker:
-        import base64
-        old = json.loads(base64.b64decode(project_marker["content"]))
-        assert old["origin"] == "techbeyond-engineering-hub" and old["sha256"] == meta["sha256"] and old["day"] == DAY
         print("Project already published; not rewriting contributor changes.")
     else:
         ref_path = path + "/git/ref/heads/" + urllib.parse.quote(branch, safe="/")
@@ -121,9 +135,11 @@ def publish(project):
         tree = request("GET", path + "/git/commits/" + parent)["tree"]["sha"]
         entries = [{"path": filename, "mode": "100644", "type": "blob", "content": content} for filename, content in files.items()]
         new_tree = request("POST", path + "/git/trees", {"base_tree": tree, "tree": entries})["sha"]
-        commit = request("POST", path + "/git/commits", {"message": "[automated] Publish verified AI-assisted engineering project\n\nProject generated and validated by the TechBeyond workflow; not manually authored.", "tree": new_tree, "parents": [parent], "author": {"name": OWNER + " (AI automation)", "email": EMAIL}, "committer": {"name": "GitHub Actions", "email": "41898282+github-actions[bot]@users.noreply.github.com"}})["sha"]
+        commit = request("POST", path + "/git/commits", {"message": "Publish " + meta["title"] + "\n\nAutomated AI-assisted project generated and validated by the workflow; not manually authored.", "tree": new_tree, "parents": [parent], "author": {"name": "Santosh Teknur", "email": EMAIL}, "committer": {"name": "Santosh Teknur", "email": EMAIL}})["sha"]
         request("PATCH", path + "/git/refs/heads/" + urllib.parse.quote(branch, safe="/"), {"sha": commit, "force": False})
         print("Published project commit: " + commit)
+    if repo.get("description") == claim:
+        request("PATCH", path, {"description": description})
     # Optional discovery/community configuration must not block a successful publish.
     try:
         source_topic = re.sub(r"[^a-z0-9-]", "-", meta.get("repo", "").lower().split("/")[-1]).strip("-")[:35]
