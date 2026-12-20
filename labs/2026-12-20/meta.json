@@ -1,0 +1,9 @@
+{
+  "day": "2026-12-20",
+  "title": "Sliding-window API rate limiter",
+  "repo": "reserve",
+  "source": "https://docs.python.org/3/library/collections.html",
+  "published": "reference",
+  "engine": "AI-assisted curated reserve",
+  "sha256": "98d6fd0a8086b9544b0f3991231f47936f195ee11a87f4d959bf8062270c4822"
+}
