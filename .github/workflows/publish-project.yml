@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       preview_only:
-        description: 'Validate today's project package without creating a repository'
+        description: "Validate today’s project package without creating a repository"
         type: boolean
         default: true
 permissions:
