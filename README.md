@@ -14,7 +14,7 @@ The [lab index](LABS.md) will appear after the first successful AI-assisted publ
 2. Prefers new releases and avoids previously used sources and exact duplicate code.
 3. Requests an original standard-library Python learning lab using the local Qwen2.5-Coder 7B model via Ollama; it does not claim to implement the upstream library.
 4. Parses the code, restricts imports and checks for at least four test methods. Executes tests offline in a read-only, resource-limited container with no secrets.
-5. A separate publishing job commits the dated lab and refreshes the index only if validation succeeds. Automated commits use the repository owner’s GitHub no-reply author address with the AI automation label, and GitHub Actions remains the committer. They are not represented as personally hand-written work.
+5. A separate publishing job commits the dated lab and refreshes the index only if validation succeeds. Automated commits use Santosh Teknur as both author and committer, with the verified GitHub no-reply address. Commit details and project documentation disclose AI assistance; the code is not represented as personally hand-written work.
 
 ## Schedule and monitoring
 
@@ -33,7 +33,7 @@ For manual verification, open Actions → Daily Engineering Lab → Run workflow
 
 ## Separate public project repositories
 
-The [Publish Public Daily Project workflow](https://github.com/santoshteknur/techbeyond-engineering-hub/actions/workflows/publish-project.yml) prepares one separate public repository per verified daily lab, with a deterministic date/topic name, complete runnable Python example, unit tests, architecture overview, MIT license, contribution guide, issue and pull-request templates, and topics. It never rewrites contributor changes or publishes unvalidated code. It runs after successful daily generation plus four retry windows.
+The [Publish Public Daily Project workflow](https://github.com/santoshteknur/techbeyond-engineering-hub/actions/workflows/publish-project.yml) prepares one separate public repository per verified daily lab, with a clean descriptive topic name (no date or TechBeyond prefix; a relevant suffix is used only for collisions), complete runnable Python example, unit tests, architecture overview, MIT license, contribution guide, issue and pull-request templates, and topics. It never rewrites contributor changes or publishes unvalidated code. It runs after successful daily generation plus four retry windows.
 
 **Activation:** The workflow is safe to preview without credentials. Separate repository creation requires the owner's explicit authorization. Use a GitHub personal access token with the minimum required public-repository access and expiration, stored as the private Actions repository secret PROJECT_REPO_TOKEN. A classic token with public_repo scope can write across public repositories, so review that scope before authorizing it. Do not share the token in chat or commit it. New project creation stays inactive until the secret is supplied; the Engineering Hub remains independent and continues daily. Expired or revoked authorization must be renewed; no paid API is used.
 
