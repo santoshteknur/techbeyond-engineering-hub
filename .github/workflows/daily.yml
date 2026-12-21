@@ -1,10 +1,10 @@
-name: Daily Engineering Lab
+name: Weekly Engineering Lab
 on:
   schedule:
-    - cron: '47 2 * * *' # 08:17 India time
-    - cron: '47 7 * * *' # 13:17 retry
-    - cron: '47 12 * * *' # 18:17 retry
-    - cron: '47 15 * * *' # 21:17 offline reserve if all earlier attempts missed
+    - cron: '47 2 * * 6' # 08:17 India time
+    - cron: '47 7 * * 6' # 13:17 retry
+    - cron: '47 12 * * 6' # 18:17 retry
+    - cron: '47 15 * * 6' # 21:17 offline reserve if all earlier attempts missed
   workflow_dispatch:
     inputs:
       smoke_test:
@@ -50,7 +50,7 @@ jobs:
             echo "needed=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Start keyless local model
-        if: steps.plan.outputs.needed == 'true' && github.event.schedule != '47 15 * * *' && inputs.reserve_only != true
+        if: steps.plan.outputs.needed == 'true' && github.event.schedule != '47 15 * * 6' && inputs.reserve_only != true
         timeout-minutes: 15
         run: |
           docker run -d --name techbeyond-ollama -p 127.0.0.1:11434:11434 --memory 10g --cpus 4 -e OLLAMA_NUM_PARALLEL=1 -e OLLAMA_MAX_LOADED_MODELS=1 -e OLLAMA_NO_CLOUD=1 ollama/ollama:latest
@@ -65,7 +65,7 @@ jobs:
         if: steps.plan.outputs.needed == 'true'
         timeout-minutes: 30
         env:
-          USE_RESERVE: ${{ github.event.schedule == '47 15 * * *' || inputs.reserve_only == true }}
+          USE_RESERVE: ${{ github.event.schedule == '47 15 * * 6' || inputs.reserve_only == true }}
         run: |
           if [ "$USE_RESERVE" = true ]; then
             python3 reserve.py
@@ -126,7 +126,7 @@ jobs:
               target.mkdir(parents=True)
               for name in allowed:
                   shutil.copyfile(draft/name,target/name)
-              lines=['# Daily Engineering Labs','','Source-linked, AI-assisted educational simulations. Each published lab passed isolated generated unit tests; not production-ready.','','| Date | Lab | Source / reference |','| --- | --- | --- |']
+              lines=['# Weekly Engineering Labs','','Source-linked, AI-assisted educational simulations. Each published lab passed isolated generated unit tests; not production-ready.','','| Date | Lab | Source / reference |','| --- | --- | --- |']
               for p in sorted(Path('labs').glob('*/meta.json'),reverse=True):
                   m=json.loads(p.read_text())
                   title=html.escape(m['title']).replace('|','&#124;')
