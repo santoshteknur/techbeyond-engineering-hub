@@ -1,14 +1,14 @@
-name: Publish Public Daily Project
+name: Publish Public Weekly Project
 on:
   workflow_run:
-    workflows: ['Daily Engineering Lab']
+    workflows: ['Weekly Engineering Lab']
     types: [completed]
     branches: [main]
   schedule:
-    - cron: '7 4 * * *'   # 09:37 IST
-    - cron: '7 9 * * *'   # 14:37 IST
-    - cron: '7 14 * * *'  # 19:37 IST
-    - cron: '7 17 * * *'  # 22:37 IST
+    - cron: '7 4 * * 6'   # 09:37 IST
+    - cron: '7 9 * * 6'   # 14:37 IST
+    - cron: '7 14 * * 6'  # 19:37 IST
+    - cron: '7 17 * * 6'  # 22:37 IST
   workflow_dispatch:
     inputs:
       preview_only:
