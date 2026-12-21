@@ -1,0 +1,9 @@
+{
+  "day": "2026-12-21",
+  "title": "Idempotent event consumer",
+  "repo": "reserve",
+  "source": "https://docs.python.org/3/library/collections.html",
+  "published": "reference",
+  "engine": "AI-assisted curated reserve",
+  "sha256": "72b20c4c0350f03bf8a97068fade445c848cdeb3ee5b80531e21923c858347d6"
+}
