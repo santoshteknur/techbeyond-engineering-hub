@@ -1,0 +1,9 @@
+{
+  "day": "2026-12-27",
+  "title": "Fair multi-tenant work scheduler",
+  "repo": "reserve",
+  "source": "https://docs.python.org/3/library/collections.html",
+  "published": "reference",
+  "engine": "AI-assisted curated reserve",
+  "sha256": "10c1a48569fb992c110841e3503b0e6003ead65b758f1bff8b17d5ecb308d5be"
+}
