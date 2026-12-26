@@ -45,7 +45,10 @@ def request(method, path, data=None, missing=False):
 def prepare():
     folder = ROOT / "labs" / DAY
     if not folder.is_dir():
-        print("No verified lab for today yet. A later schedule will retry.")
+        print("::warning::Publication skipped. No verified lab for today yet.")
+        if os.getenv("GITHUB_STEP_SUMMARY"):
+            with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+                summary.write("No project published. Waiting for a verified lab.\n")
         return None
     paths = ["README.md", "lab.py", "test_lab.py", "meta.json"]
     assert all((folder / name).is_file() and not (folder / name).is_symlink() and (folder / name).stat().st_size < 50000 for name in paths)

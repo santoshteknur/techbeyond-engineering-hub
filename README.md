@@ -1,10 +1,10 @@
 # TechBeyond Engineering Hub
 
-**Daily technology research → original engineering simulation → isolated tests → one public update.**
+**Weekly technology research → original engineering simulation → isolated tests → one public update.**
 
-[![Daily Engineering Lab](https://github.com/santoshteknur/techbeyond-engineering-hub/actions/workflows/daily.yml/badge.svg)](https://github.com/santoshteknur/techbeyond-engineering-hub/actions/workflows/daily.yml)
+[![Weekly Engineering Lab](https://github.com/santoshteknur/techbeyond-engineering-hub/actions/workflows/daily.yml/badge.svg)](https://github.com/santoshteknur/techbeyond-engineering-hub/actions/workflows/daily.yml)
 
-## Daily lab collection
+## Weekly lab collection
 
 The [lab index](LABS.md) will appear after the first successful AI-assisted publication. Each dated folder will contain a source-linked explanation, an original Python simulation, and unit tests.
 
@@ -18,8 +18,9 @@ The [lab index](LABS.md) will appear after the first successful AI-assisted publ
 
 ## Schedule and monitoring
 
-- Primary attempt: 08:17 IST every day.
+- Primary attempt: 08:17 IST each Saturday.
 - Live retry attempts: 13:17 and 18:17 IST, only when no lab has been published that day.
+- After two invalid code drafts, the runner immediately selects an unused reserve exercise for the same isolated tests. If setup or testing fails, later schedules can still retry. Run `python3 -m unittest test_recovery` locally to verify fallback behavior.
 - Final recovery: 21:17 IST, with one unused, pre-prepared evergreen lab from a seven-lab reserve if no live lab has passed validation. Reserve entries are explicitly labeled, tested, and never repeated.
 - A rejected import or invalid code candidate gets one additional generation attempt. Publishing retries transient Git push failures up to three times.
 - Check the [Actions dashboard](https://github.com/santoshteknur/techbeyond-engineering-hub/actions) for status, failure logs, and manual runs.
@@ -29,11 +30,11 @@ The [lab index](LABS.md) will appear after the first successful AI-assisted publ
 
 The scheduled job starts [Ollama](https://ollama.com/) on the GitHub runner and downloads [Qwen2.5-Coder 7B](https://ollama.com/library/qwen2.5-coder:7b). No Groq or Cloudflare account or secret is needed, and no local computer needs to be left on. It skips model download on days already published.
 
-For manual verification, open Actions → Daily Engineering Lab → Run workflow. Leave both options unchecked for actual generation, check smoke_test for the fast no-AI smoke test, or select reserve_only for a tested offline recovery if today is missing. CPU inference and model downloads can take time. Failed generation or tests do not publish filler; check the run logs.
+For manual verification, open Actions → Weekly Engineering Lab → Run workflow. Leave both options unchecked for actual generation, check smoke_test for the fast no-AI smoke test, or select reserve_only for a tested offline recovery if today is missing. CPU inference and model downloads can take time. Failed generation or tests do not publish filler; check the run logs.
 
 ## Separate public project repositories
 
-The [Publish Public Daily Project workflow](https://github.com/santoshteknur/techbeyond-engineering-hub/actions/workflows/publish-project.yml) prepares one separate public repository per verified daily lab, with a clean descriptive topic name (no date or TechBeyond prefix; a relevant suffix is used only for collisions), complete runnable Python example, unit tests, architecture overview, MIT license, contribution guide, issue and pull-request templates, and topics. It never rewrites contributor changes or publishes unvalidated code. It runs after successful daily generation plus four retry windows.
+The [Publish Public Weekly Project workflow](https://github.com/santoshteknur/techbeyond-engineering-hub/actions/workflows/publish-project.yml) prepares one separate public repository per verified daily lab, with a clean descriptive topic name (no date or TechBeyond prefix; a relevant suffix is used only for collisions), complete runnable Python example, unit tests, architecture overview, MIT license, contribution guide, issue and pull-request templates, and topics. It never rewrites contributor changes or publishes unvalidated code. It runs after successful daily generation plus four retry windows.
 
 **Activation:** The workflow is safe to preview without credentials. Separate repository creation requires the owner's explicit authorization. Use a GitHub personal access token with the minimum required public-repository access and expiration, stored as the private Actions repository secret PROJECT_REPO_TOKEN. A classic token with public_repo scope can write across public repositories, so review that scope before authorizing it. Do not share the token in chat or commit it. New project creation stays inactive until the secret is supplied; the Engineering Hub remains independent and continues daily. Expired or revoked authorization must be renewed; no paid API is used.
 
