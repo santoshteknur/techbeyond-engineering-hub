@@ -1,0 +1,9 @@
+{
+  "day": "2026-12-26",
+  "title": "LRU inference result cache",
+  "repo": "reserve",
+  "source": "https://docs.python.org/3/library/collections.html",
+  "published": "reference",
+  "engine": "AI-assisted curated reserve",
+  "sha256": "2d153b37382cda85d1c83a7fe93bcb28e5eb1fed1c204dadff367a916fdc53fc"
+}
